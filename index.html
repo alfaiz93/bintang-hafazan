@@ -52,7 +52,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
 .norumi .tr{display:none}
 .tajwid .t-sir{color:#8790b4}.tajwid .t-deng{color:#4bd884}.tajwid .t-samar{color:#b98aff}.tajwid .t-iqlab{color:#3fd3ff}.tajwid .t-masuk{color:#cbe66a}
 .tajwid .t-qlq{color:#ff6b6b}.tajwid .t-m2{color:#6fa4ff}.tajwid .t-m45{color:#ff9a3d}.tajwid .t-m6{color:#ff6fc8}.tajwid .t-m246{color:#ff9a3d;text-decoration:underline dotted 3px;text-underline-offset:.32em;text-decoration-skip-ink:none} /* dotted = only when stopping */
-.tajwid .sab{background:linear-gradient(#f5c4515c,#f5c4515c) 0 60%/100% 46% no-repeat;border-radius:4px} /* a band behind the letter body; the font's line box is too tall for a plain background */
+.ar{position:relative;display:inline-block}.ov{display:none;position:absolute;inset:0;white-space:nowrap;pointer-events:none;user-select:none}
+.tajwid .ov{display:block}.tajwid .ov.g{color:#ffd04d}.tajwid .w.hl .ov.g,.tajwid .opt.ok .ov.g{color:inherit}
 .tajwid .w.hl [class*=t-],.tajwid .opt.ok [class*=t-]{color:inherit} /* highlighted / correct: keep dark text readable on the gold or green */
 .guide{display:none;text-align:left;margin:-4px 0 12px;background:var(--card);border-radius:14px;padding:10px 14px}.tajwid .guide{display:block}
 .guide summary{cursor:pointer;font-weight:700}.guide ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
@@ -129,7 +130,7 @@ function fixWords(words,ayahText){
 const TJ={ghunnah:'deng',idgham_ghunnah:'deng',idgham_shafawi:'deng',ikhafa:'samar',ikhafa_shafawi:'samar',iqlab:'iqlab',
   idgham_wo_ghunnah:'masuk',idgham_mutajanisayn:'masuk',idgham_mutaqaribayn:'masuk',qalaqah:'qlq',
   madda_normal:'m2',madda_obligatory:'m45',madda_permissible:'m246',madda_necessary:'m6',ham_wasl:'sir',laam_shamsiyah:'sir',slnt:'sir'};
-const TJ_GUIDE=[['sab','Sabdu (tasydid)','Huruf bertanda sabdu ّ: baca dengan ditekan, seperti dua huruf yang sama bergabung.'],
+const TJ_GUIDE=[['sab','Sabdu (tasydid)','Tanda sabdu ّ berwarna emas: baca huruf itu dengan ditekan, seperti dua huruf yang sama bergabung.'],
   ['deng','Dengung · 2 harakat','Wajibul ghunnah (nun & mim bersabdu), idgham ma\'al ghunnah, idgham mithlain (syafawi).'],
   ['samar','Ikhfa\' · samar + dengung','Ikhfa\' haqiqi dan ikhfa\' syafawi.'],
   ['iqlab','Iqlab','Nun mati / tanwin bertemu ba: tukar jadi mim, dengung.'],
@@ -145,7 +146,7 @@ function tajChars(html){
   const b=new DOMParser().parseFromString(html,'text/html').body,out=[];b.querySelectorAll('.end').forEach(e=>e.remove());
   (function walk(n,k){n.childNodes.forEach(c=>c.nodeType===3?out.push(...[...c.data].map(ch=>[tjn(ch),k])):walk(c,TJ[c.getAttribute('class')]||k))})(b,null);
   return out}
-function tajwid(words,html){ // sets w.h: word HTML with <span class="t-… sab"> runs; colours apply only while body.tajwid
+function tajwid(words,html){ // sets w.h: word HTML with <span class="t-…"> runs (+ gold-ّ overlays); colours apply only while body.tajwid
   const a=[],own=[];words.forEach((w,i)=>{if(i){a.push(' ');own.push(-1)}for(const c of w.t){a.push(c);own.push(i)}});
   const an=a.map(tjn),b=html?tajChars(html):[],n=a.length,m=b.length,W=m+1,L=new Uint16Array((n+1)*W),k=new Array(n).fill(null);
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i*W+j]=an[i]===b[j][0]?L[(i+1)*W+j+1]+1:Math.max(L[(i+1)*W+j],L[i*W+j+1]);
@@ -153,12 +154,16 @@ function tajwid(words,html){ // sets w.h: word HTML with <span class="t-… sab"
   const mark=c=>/\p{M}/u.test(c); // browsers draw a mark in its letter's colour, so a tag on marks only (رَٰ) also colours their letter
   for(let i=0;i<n;){if(!k[i]){i++;continue}let e=i;while(e+1<n&&k[e+1]===k[i])e++;
     if(a.slice(i,e+1).every(mark)){let s=i;while(s>0&&mark(a[s-1]))s--;for(let x=Math.max(0,s-1);x<i;x++)k[x]||=k[i]}i=e+1}
-  const sab=new Array(n).fill(0); // sab[x] = which sabdu letter, so two in a row get separate boxes
-  a.forEach((c,i)=>{if(c!=='\u0651')return;let s=i,e=i;while(s>0&&mark(a[s-1]))s--;while(e+1<n&&mark(a[e+1]))e++;for(let x=Math.max(0,s-1);x<=e;x++)sab[x]=i+1});
-  words.forEach((w,i)=>{let h='',run='',key='',cls='';const flush=()=>{if(run)h+=cls?`<span class="${cls}">${esc(run)}</span>`:esc(run);run=''};
-    own.forEach((o,x)=>{if(o!==i)return;const c=[k[x]&&'t-'+k[x],sab[x]&&'sab'].filter(Boolean).join(' ');if(c+sab[x]!==key){flush();key=c+sab[x];cls=c}run+=a[x]});flush();w.h=h});
+  // sabdu: browsers draw a mark in its letter's colour, so the gold ّ is a stacked copy: a gold layer keeping only ّ of that letter's marks,
+  // covered by a layer with the letter's marks removed. Only the ّ shows through gold; the letters underneath are unchanged.
+  const drop=new Array(n).fill(false);
+  a.forEach((c,i)=>{if(c!=='\u0651')return;let s=i,e=i;while(s>0&&mark(a[s-1]))s--;while(e+1<n&&mark(a[e+1]))e++;for(let x=s;x<=e;x++)drop[x]=true});
+  const runs=xs=>{let h='',run='',cls='';const flush=()=>{if(run)h+=cls?`<span class="${cls}">${esc(run)}</span>`:esc(run);run=''};
+    xs.forEach(x=>{const c=k[x]?'t-'+k[x]:'';if(c!==cls){flush();cls=c}run+=a[x]});flush();return h};
+  words.forEach((w,i)=>{const xs=own.flatMap((o,x)=>o===i?[x]:[]);w.h=runs(xs);
+    if(xs.some(x=>a[x]==='\u0651'))w.h+=`<span class="ov g" aria-hidden="true">${esc(xs.filter(x=>!drop[x]||a[x]==='\u0651').map(x=>a[x]).join(''))}</span><span class="ov" aria-hidden="true">${runs(xs.filter(x=>!drop[x]))}</span>`});
   return words}
-const wordHTML=w=>`<span class="w"><span>${w.h||esc(w.t)}</span><small class="tr">${esc(w.tr)}</small></span>`;
+const wordHTML=w=>`<span class="w"><span class="ar">${w.h||esc(w.t)}</span><small class="tr">${esc(w.tr)}</small></span>`;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -249,7 +254,7 @@ async function openItem(it,startMode=0){
   $('main').innerHTML=`<div class="qari"><span>🎙️</span><select id="qari" aria-label="Qari">${RECITERS.map(([id,n])=>`<option value="${id}" ${id===store.reciter?'selected':''}>${n}</option>`).join('')}</select></div>
     <label class="qari"><span>🔠 Saiz ayat</span><input type="range" id="fs" min="0.8" max="1.8" step="0.1" value="${store.fs}"><b id="fsv"></b></label>
     <div class="qari"><button class="chip" id="rumi"></button><button class="chip" id="tj"></button></div>
-    <details class="guide"><summary>🎨 Panduan warna tajwid</summary><ul>${TJ_GUIDE.map(([k,n,d])=>`<li><b class="sw t-${k} ${k==='sab'?'sab':''}">${k==='sab'?'بّ':'●'}</b><span><b>${n}</b><br><small class="mute">${d}</small></span></li>`).join('')}</ul></details>
+    <details class="guide"><summary>🎨 Panduan warna tajwid</summary><ul>${TJ_GUIDE.map(([k,n,d])=>`<li><b class="sw t-${k}">${k==='sab'?`<span class="ar">${tajwid([{t:'ب\u0651'}],'')[0].h}</span>`:'●'}</b><span><b>${n}</b><br><small class="mute">${d}</small></span></li>`).join('')}</ul></details>
     <div class="tabs">${cur.modes.map((x,i)=>{const [ic,...t]=x[0].split(' ');return `<button data-i="${i}"><i class="ic">${ic}</i> ${t.join(' ')}</button>`}).join('')}</div><div id="stage"></div>`;
   $('#qari').onchange=e=>{store.reciter=+e.target.value;save();openItem(it,cur.mode)}; // audio urls differ per qari, so reload
   const rumi=()=>{document.body.classList.toggle('norumi',!store.rumi);$('#rumi').textContent=(store.rumi?'✓':'✗')+' Rumi';$('#rumi').setAttribute('aria-pressed',store.rumi)};
@@ -393,7 +398,7 @@ function touchMode(st){
   let i=0;
   const draw=()=>{stop();const v=cur.verses[i];warm(v.audio,...v.words.map(w=>w.audio));
     st.innerHTML=`<div class="card"><p class="mute">Sentuh perkataan untuk dengar sebutannya.</p>
-    <div style="direction:rtl">${v.words.map((w,j)=>`<button class="wordbtn" data-j="${j}"><span>${w.h||esc(w.t)}</span><small>${esc(w.tr)}</small></button>`).join('')}</div>
+    <div style="direction:rtl">${v.words.map((w,j)=>`<button class="wordbtn" data-j="${j}"><span class="ar">${w.h||esc(w.t)}</span><small>${esc(w.tr)}</small></button>`).join('')}</div>
     <div class="mute" style="margin-top:10px">${esc(v.trans)}</div>
     <div class="row"><button id="prev" aria-label="Ayat sebelum">◀<span class="lbl"> Sebelum</span></button><button class="primary" id="all">🔊 Satu ayat</button><button id="next" aria-label="Ayat seterusnya"><span class="lbl">Seterus </span>▶</button></div>
     <div class="mute">Ayat ${i+1} / ${cur.verses.length}</div></div>`;
@@ -411,7 +416,7 @@ function orderMode(st){
   const pool=cur.verses.filter(v=>v.words.length>=2&&v.words.length<=10),w=win(pick(pool.length?pool:cur.verses)),sh=shuffle(w.words);let k=0;
   st.innerHTML=`<div class="card"><p class="mute">Dengar, kemudian ketik perkataan ikut urutan. <button id="replay">🔊 Dengar lagi</button></p>
     <div class="ayah" id="built" style="min-height:100px"></div>
-    <div style="direction:rtl">${sh.map((x,j)=>`<button class="wordbtn" data-j="${j}"><span>${x.h||esc(x.t)}</span><small class="tr">${esc(x.tr)}</small></button>`).join('')}</div>
+    <div style="direction:rtl">${sh.map((x,j)=>`<button class="wordbtn" data-j="${j}"><span class="ar">${x.h||esc(x.t)}</span><small class="tr">${esc(x.tr)}</small></button>`).join('')}</div>
     <div class="msg" id="msg"></div><div class="row"><button id="newq">Ayat lain ↻</button></div></div>`;
   st.querySelector('#replay').onclick=w.play;
   st.querySelector('#newq').onclick=()=>orderMode(st);
@@ -448,8 +453,8 @@ if(location.hash==='#test'){
     console.assert(ayahUrl('//mirrors.quranicaudio.com/everyayah/Husary_64kbps/112001.mp3')==='https://everyayah.com/data/Husary_64kbps/112001.mp3','mirror rewrite');
     const fw=fixWords([{t:'اَنَّا'},{t:'صَبَبْنَا'},{t:'ٱلْقَيُّومُ ۚ'},{t:'شَىْءٍۢ'}],'أَنَّا صَبَبْنَا ٱلْقَيُّومُ ۚ شَىْءٍ');
     console.assert(fw[0].t==='أَنَّا'&&fw[1].t==='صَبَبْنَا'&&fw[2].t==='ٱلْقَيُّومُ ۚ'&&fw[3].t==='شَىْءٍۢ','fixWords',fw); // fixes the slip, keeps pause & tajweed marks elsewhere
-    const tw=tajwid([{t:'مِن'},{t:'رَّبِّهِمْ'}],'مِ<tajweed class=idgham_wo_ghunnah>ن ر</tajweed>َّبِّهِمْ <span class=end>٥</span>');
-    console.assert(tw[0].h==='مِ<span class="t-masuk">ن</span>'&&tw[1].h.startsWith('<span class="t-masuk sab">ر</span><span class="sab">َّ</span><span class="sab">بِّ</span>'),'tajwid projection',tw.map(w=>w.h));
+    const tw=tajwid([{t:'م\u0650ن'},{t:'ر\u064E\u0651ب\u0650\u0651ه\u0650م\u0652'}],'م\u0650<tajweed class=idgham_wo_ghunnah>ن ر</tajweed>\u064E\u0651ب\u0650\u0651ه\u0650م\u0652 <span class=end>٥</span>');
+    console.assert(tw[0].h==='م\u0650<span class="t-masuk">ن</span>'&&tw[1].h==='<span class="t-masuk">ر</span>\u064E\u0651ب\u0650\u0651ه\u0650م\u0652<span class="ov g" aria-hidden="true">ر\u0651ب\u0651ه\u0650م\u0652</span><span class="ov" aria-hidden="true"><span class="t-masuk">ر</span>به\u0650م\u0652</span>','tajwid projection + gold sabdu layers',tw.map(w=>w.h));
     console.assert(tajwid([{t:'ص\u0650ر\u064E\u0670ط\u064E'}],'ص\u0650ر<tajweed class=madda_normal>\u064E\u0672</tajweed>ط\u064E')[0].h==='ص\u0650<span class="t-m2">ر\u064E\u0670</span>ط\u064E','tag on marks only colours their letter');
     console.assert(tajwid([{t:'ٱلْحَمْدُ'}],'').map(w=>w.h)[0]==='ٱلْحَمْدُ','no markup: plain text');
     console.assert(wordUrl('2:255',8)==='https://audio.qurancdn.com/wbw/002_255_008.mp3','word audio by position');
