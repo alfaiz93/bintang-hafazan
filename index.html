@@ -33,7 +33,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
 .surah{text-align:left;display:flex;flex-direction:column;gap:4px;min-height:110px}
 .surah .ar{font-family:'Amiri Quran',serif;font-size:24px;align-self:flex-end}
 .qari{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:700}
-.qari select{flex:1;min-width:0;max-width:420px}
+.qari select,.qari input{flex:1;min-width:0;max-width:420px}
+.qari input{accent-color:var(--gold);height:28px}
+#fsv{min-width:46px;text-align:right}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
 .tabs button{white-space:nowrap}
 .tabs button.on{background:var(--gold);color:#2a2100;font-weight:900}
@@ -41,11 +43,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
 .kid{text-align:left;margin-bottom:12px;border:3px solid transparent}
 .kid.on{border-color:var(--gold)}
 .days label{display:inline-flex;align-items:center;gap:4px;margin:4px 8px 4px 0}
-.ayah{font-family:'Amiri Quran',serif;font-size:clamp(28px,6vw,44px);direction:rtl;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:20px 14px;margin:6px 0 18px}
+.ayah{font-family:'Amiri Quran',serif;font-size:calc(clamp(28px,6vw,44px)*var(--fs,1));direction:rtl;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:20px 14px;margin:6px 0 18px}
 .ayah+.mute{line-height:1.6}
 .w{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:2px 6px 6px;border-radius:10px;line-height:1.9;transition:background .15s}
 .w.hl{background:var(--gold);color:#2a2100}
-.tr{font-family:Nunito,sans-serif;font-size:13px;font-weight:700;line-height:1.1;color:var(--mute);direction:ltr}
+.tr{font-family:Nunito,sans-serif;font-size:calc(13px*(1 + (var(--fs,1) - 1) / 2));font-weight:700;line-height:1.1;color:var(--mute);direction:ltr}
 .w.hl .tr,.opt.ok .tr{color:inherit}
 .norumi .tr{display:none}
 .chip{padding:8px 12px;font-size:14px;white-space:nowrap}
@@ -54,13 +56,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
 .row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:16px}
 .kid .row{justify-content:flex-start}
 .opts{display:grid;gap:14px;margin-top:16px}
-.opts.cols{grid-template-columns:repeat(3,1fr)}
-.opt{font-family:'Amiri Quran',serif;font-size:28px;direction:rtl;padding:12px 8px;background:#2b3460;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:12px 8px}
+.opts.cols{grid-template-columns:repeat(auto-fit,minmax(max(30%,calc(96px*var(--fs,1))),1fr))} /* 3 columns, fewer when words get big */
+.opt{font-family:'Amiri Quran',serif;font-size:calc(28px*var(--fs,1));direction:rtl;padding:12px 8px;background:#2b3460;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:12px 8px}
 .opt .w{padding:0 2px}
 .opt.ok{background:var(--ok);color:#06210f}
 .bad{background:var(--bad)!important;animation:shake .3s}
-.wordbtn{font-family:'Amiri Quran',serif;font-size:30px;display:inline-flex;flex-direction:column;align-items:center;margin:4px;background:#2b3460}
-.wordbtn small{font-family:Nunito,sans-serif;font-size:13px;color:var(--mute)}
+.wordbtn{font-family:'Amiri Quran',serif;font-size:calc(30px*var(--fs,1));display:inline-flex;flex-direction:column;align-items:center;margin:4px;background:#2b3460}
+.wordbtn small{font-family:Nunito,sans-serif;font-size:calc(13px*(1 + (var(--fs,1) - 1) / 2));color:var(--mute)}
 .msg{min-height:28px;margin-top:12px;font-weight:700;font-size:18px}
 .blank{display:inline-block;min-width:70px;border-bottom:3px dashed var(--gold)}
 .banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--gold);color:#2a2100;font-weight:900;z-index:9;box-shadow:0 8px 30px #0008}
@@ -75,10 +77,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
   .tabs button{white-space:normal;padding:8px 2px;font-size:11.5px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px}
   .tabs .ic{font-size:22px}
   .lbl{display:none}
-  .ayah{font-size:clamp(24px,7vw,34px);gap:18px 10px}
-  .opts:not(.cols) .opt{font-size:22px;padding:10px}
-  .opt{font-size:24px;padding:10px 4px}
-  .wordbtn{font-size:26px;padding:10px 12px}
+  .ayah{font-size:calc(clamp(24px,7vw,34px)*var(--fs,1));gap:18px 10px}
+  .opts:not(.cols) .opt{font-size:calc(22px*var(--fs,1));padding:10px}
+  .opt{font-size:calc(24px*var(--fs,1));padding:10px 4px}
+  .wordbtn{font-size:calc(26px*var(--fs,1));padding:10px 12px}
 }
 </style>
 </head>
@@ -103,6 +105,8 @@ const DAYS=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'], ICSDAY=['SU','MO','TU','
 const PRAISE=['Betul! Hebat! 🌟','MasyaAllah! ✨','Bagus sekali! 🎉','Pandai! ⭐'], TRY='Tak apa, cuba lagi dengan tenang 🙂';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// quran.com's word audio_url skips a number at every pause mark (2:255 word 8 points at _009), so it plays the wrong word and 404s at the end. The files are numbered by word position.
+const wordUrl=(key,pos)=>{const p=n=>String(n).padStart(3,'0'),[c,v]=key.split(':');return `${WAUD}wbw/${p(c)}_${p(v)}_${p(pos)}.mp3`};
 const abs=(base,u)=>/^(https?:)?\/\//.test(u)?u.replace(/^\/\//,'https://'):base+u;
 // the API points 3 qari (Husary, Husary Muallim, Tablawi) at mirrors.quranicaudio.com, which took 2-30s per ayah in testing; everyayah.com serves the same files in ~1s
 const ayahUrl=u=>abs(VAUD,u).replace('://mirrors.quranicaudio.com/everyayah/','://everyayah.com/data/');
@@ -123,7 +127,8 @@ const msg=s=>{const m=$('#msg');if(m)m.textContent=s};
 
 // --- profiles: {kids:[{id,name,stars:{key:n},days:[0-6],time:'HH:MM',last}], active}; old single-child stars migrate into "Anak 1" ---
 const store=JSON.parse(localStorage.getItem('bh-data')||'null')||{kids:[{id:1,name:'Anak 1',stars:JSON.parse(localStorage.getItem('bh-stars')||'{}'),days:[],time:'17:00'}],active:1};
-store.reciter??=7;store.rumi??=true;
+store.reciter??=7;store.rumi??=true;store.fs??=1;
+const applyFs=()=>document.documentElement.style.setProperty('--fs',store.fs);applyFs(); // verse text size, chosen by the user
 const save=()=>localStorage.setItem('bh-data',JSON.stringify(store));
 const kid=()=>store.kids.find(k=>k.id===store.active)||store.kids[0];
 let chapters={}, ITEMS={}, cur=null;
@@ -198,14 +203,17 @@ async function openItem(it,startMode=0){
   let vs;try{vs=await loadVerses(it)}catch(e){return fail(e)}
   cur={key:it.key,verses:vs.map(v=>({n:v.verse_number,audio:v.audio?ayahUrl(v.audio.url):'',segs:(v.audio?.segments||[]).map(s=>s.map(Number)),
     trans:(v.translations?.[0]?.text||'').replace(/<[^>]+>/g,''),
-    words:fixWords(v.words.filter(w=>w.char_type_name==='word').map(w=>({t:w.text_uthmani,tr:w.transliteration?.text||'',audio:abs(WAUD,w.audio_url)})),v.text_uthmani||'')}))};
+    words:fixWords(v.words.filter(w=>w.char_type_name==='word').map(w=>({t:w.text_uthmani,tr:w.transliteration?.text||'',audio:wordUrl(v.verse_key,w.position)})),v.text_uthmani||'')}))};
   cur.modes=MODES.filter(m=>cur.verses.length>=(m[2]||1));
   $('#back').hidden=false;$('#title').textContent=it.name;
   $('main').innerHTML=`<div class="qari"><span>🎙️</span><select id="qari" aria-label="Qari">${RECITERS.map(([id,n])=>`<option value="${id}" ${id===store.reciter?'selected':''}>${n}</option>`).join('')}</select><button class="chip" id="rumi"></button></div>
+    <label class="qari"><span>🔠 Saiz ayat</span><input type="range" id="fs" min="0.8" max="1.8" step="0.1" value="${store.fs}"><b id="fsv"></b></label>
     <div class="tabs">${cur.modes.map((x,i)=>{const [ic,...t]=x[0].split(' ');return `<button data-i="${i}"><i class="ic">${ic}</i> ${t.join(' ')}</button>`}).join('')}</div><div id="stage"></div>`;
   $('#qari').onchange=e=>{store.reciter=+e.target.value;save();openItem(it,cur.mode)}; // audio urls differ per qari, so reload
   const rumi=()=>{document.body.classList.toggle('norumi',!store.rumi);$('#rumi').textContent=(store.rumi?'✓':'✗')+' Rumi';$('#rumi').setAttribute('aria-pressed',store.rumi)};
   $('#rumi').onclick=()=>{store.rumi=!store.rumi;save();rumi()};rumi();
+  const fs=()=>{$('#fsv').textContent=Math.round(store.fs*100)+'%'};
+  $('#fs').oninput=e=>{store.fs=+e.target.value;applyFs();fs();save()};fs();
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>mode(+b.dataset.i));mode(startMode);
 }
 function mode(i){stop();cur.mode=i;document.querySelectorAll('.tabs button').forEach((b,j)=>b.classList.toggle('on',i===j));cur.modes[i][1]($('#stage'))}
@@ -396,6 +404,7 @@ if(location.hash==='#test'){
     console.assert(ayahUrl('//mirrors.quranicaudio.com/everyayah/Husary_64kbps/112001.mp3')==='https://everyayah.com/data/Husary_64kbps/112001.mp3','mirror rewrite');
     const fw=fixWords([{t:'اَنَّا'},{t:'صَبَبْنَا'},{t:'ٱلْقَيُّومُ ۚ'},{t:'شَىْءٍۢ'}],'أَنَّا صَبَبْنَا ٱلْقَيُّومُ ۚ شَىْءٍ');
     console.assert(fw[0].t==='أَنَّا'&&fw[1].t==='صَبَبْنَا'&&fw[2].t==='ٱلْقَيُّومُ ۚ'&&fw[3].t==='شَىْءٍۢ','fixWords',fw); // fixes the slip, keeps pause & tajweed marks elsewhere
+    console.assert(wordUrl('2:255',8)==='https://audio.qurancdn.com/wbw/002_255_008.mp3','word audio by position');
     console.assert(ayahUrl('Alafasy/mp3/112001.mp3')==='https://verses.quran.com/Alafasy/mp3/112001.mp3','relative url');
     const w=win(cur.verses[6]);console.assert(w.words.length===8&&w.cut,'window',w);
   }
