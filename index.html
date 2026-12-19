@@ -51,9 +51,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
 .w.hl .tr,.opt.ok .tr{color:inherit}
 .norumi .tr{display:none}
 .tajwid .t-sir{color:#8790b4}.tajwid .t-deng{color:#4bd884}.tajwid .t-samar{color:#b98aff}.tajwid .t-iqlab{color:#3fd3ff}.tajwid .t-masuk{color:#cbe66a}
-.tajwid .t-qlq{color:#ff6b6b}.tajwid .t-m2{color:#6fa4ff}.tajwid .t-m45{color:#ff9a3d}.tajwid .t-m6{color:#ff6fc8}.tajwid .t-m246{color:#ff9a3d;text-decoration:underline dotted 3px;text-underline-offset:.32em;text-decoration-skip-ink:none} /* dotted = only when stopping */
+.tajwid .t-qlq{color:#ff6b6b}.tajwid .t-m2{color:#6fa4ff}.tajwid .t-m45{color:#ff9a3d}.tajwid .t-m6{color:#ff6fc8}.tajwid .t-m246{color:#b88661} /* brown: its own colour, no dots that could pass for Quran marks */
 .ar{position:relative;display:inline-block}.ov{display:none;position:absolute;inset:0;white-space:nowrap;pointer-events:none;user-select:none}
-.tajwid .ov{display:block}.tajwid .ov.g{color:#ffd04d}.tajwid .w.hl .ov.g,.tajwid .opt.ok .ov.g{color:inherit}
+.ov span{position:absolute;top:0;right:0}.tajwid .ov{display:block}.tajwid .ov.k{color:#000;mix-blend-mode:multiply}.tajwid .ov.k .e{color:#fff}
+.tajwid .ov.g{color:#ffd04d;mix-blend-mode:screen}.tajwid .ov.g .e{color:#000}.tajwid .w.hl .ov,.tajwid .opt.ok .ov{display:none}
 .tajwid .w.hl [class*=t-],.tajwid .opt.ok [class*=t-]{color:inherit} /* highlighted / correct: keep dark text readable on the gold or green */
 .guide{display:none;text-align:left;margin:-4px 0 12px;background:var(--card);border-radius:14px;padding:10px 14px}.tajwid .guide{display:block}
 .guide summary{cursor:pointer;font-weight:700}.guide ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
@@ -154,15 +155,22 @@ function tajwid(words,html){ // sets w.h: word HTML with <span class="t-…"> ru
   const mark=c=>/\p{M}/u.test(c); // browsers draw a mark in its letter's colour, so a tag on marks only (رَٰ) also colours their letter
   for(let i=0;i<n;){if(!k[i]){i++;continue}let e=i;while(e+1<n&&k[e+1]===k[i])e++;
     if(a.slice(i,e+1).every(mark)){let s=i;while(s>0&&mark(a[s-1]))s--;for(let x=Math.max(0,s-1);x<i;x++)k[x]||=k[i]}i=e+1}
-  // sabdu: browsers draw a mark in its letter's colour, so the gold ّ is a stacked copy: a gold layer keeping only ّ of that letter's marks,
-  // covered by a layer with the letter's marks removed. Only the ّ shows through gold; the letters underneath are unchanged.
+  // sabdu: browsers draw a mark in its letter's colour, so the gold ّ comes from two blended copies of the word in which the sabdu letter keeps
+  // only ّ and its kasra (s), each covered by the same copy without ّ (e; a kasra stands in if there was none): the font spaces a letter by
+  // its marks, and a kasra sits below, away from the ّ. Multiply (black ّ on white) blacks out the ّ, screen (gold on black) paints it.
   const drop=new Array(n).fill(false);
   a.forEach((c,i)=>{if(c!=='\u0651')return;let s=i,e=i;while(s>0&&mark(a[s-1]))s--;while(e+1<n&&mark(a[e+1]))e++;for(let x=s;x<=e;x++)drop[x]=true});
-  const runs=xs=>{let h='',run='',cls='';const flush=()=>{if(run)h+=cls?`<span class="${cls}">${esc(run)}</span>`:esc(run);run=''};
-    xs.forEach(x=>{const c=k[x]?'t-'+k[x]:'';if(c!==cls){flush();cls=c}run+=a[x]});flush();return h};
-  words.forEach((w,i)=>{const xs=own.flatMap((o,x)=>o===i?[x]:[]);w.h=runs(xs);
-    if(xs.some(x=>a[x]==='\u0651'))w.h+=`<span class="ov g" aria-hidden="true">${esc(xs.filter(x=>!drop[x]||a[x]==='\u0651').map(x=>a[x]).join(''))}</span><span class="ov" aria-hidden="true">${runs(xs.filter(x=>!drop[x]))}</span>`});
+  words.forEach((w,i)=>{let h='',run='',cls='';const flush=()=>{if(run)h+=cls?`<span class="${cls}">${esc(run)}</span>`:esc(run);run=''};
+    const xs=own.flatMap((o,x)=>o===i?[x]:[]);xs.forEach(x=>{const c=k[x]?'t-'+k[x]:'';if(c!==cls){flush();cls=c}run+=a[x]});flush();w.h=h;
+    if(!xs.some(x=>a[x]==='\u0651'))return;const s=esc(xs.filter(x=>!drop[x]||'\u0651\u0650\u064D'.includes(a[x])).map(x=>a[x]).join('')),
+      e=s.replace(/([\u0650\u064D]?)\u0651([\u0650\u064D]?)/g,(m,b,c)=>b+c||'\u0650');
+    w.h+=['k','g'].map(c=>`<span class="ov ${c}" aria-hidden="true"><span>${s}</span><span class="e">${e}</span></span>`).join('')});
   return words}
+// the sabdu copies only line up if this browser's font spaces them like the word (Amiri joins لم unless lam has a mark above): drop any that don't
+let fitQ=0;const ovFit=()=>{if(fitQ)return;fitQ=1;document.fonts.ready.then(()=>{fitQ=0;if(!document.body.classList.contains('tajwid'))return;
+  for(const o of document.querySelectorAll('.ar>.ov.k')){if(!o.getClientRects().length)continue;const w=o.parentNode.getBoundingClientRect().width;
+    if([...o.children].some(c=>Math.abs(c.getBoundingClientRect().width-w)>.5)){o.nextElementSibling.remove();o.remove()}}})};
+new MutationObserver(ovFit).observe(document.body,{childList:true,subtree:true});
 const wordHTML=w=>`<span class="w"><span class="ar">${w.h||esc(w.t)}</span><small class="tr">${esc(w.tr)}</small></span>`;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.random()*a.length|0];
@@ -260,7 +268,7 @@ async function openItem(it,startMode=0){
   const rumi=()=>{document.body.classList.toggle('norumi',!store.rumi);$('#rumi').textContent=(store.rumi?'✓':'✗')+' Rumi';$('#rumi').setAttribute('aria-pressed',store.rumi)};
   $('#rumi').onclick=()=>{store.rumi=!store.rumi;save();rumi()};rumi();
   const tj=()=>{document.body.classList.toggle('tajwid',store.tj);$('#tj').textContent=(store.tj?'✓':'✗')+' 🎨 Tajwid';$('#tj').setAttribute('aria-pressed',store.tj)};
-  $('#tj').onclick=()=>{store.tj=!store.tj;save();tj()};tj();
+  $('#tj').onclick=()=>{store.tj=!store.tj;save();tj();ovFit()};tj();
   const fs=()=>{$('#fsv').textContent=Math.round(store.fs*100)+'%'};
   $('#fs').oninput=e=>{store.fs=+e.target.value;applyFs();fs();save()};fs();
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>mode(+b.dataset.i));mode(startMode);
@@ -454,7 +462,7 @@ if(location.hash==='#test'){
     const fw=fixWords([{t:'اَنَّا'},{t:'صَبَبْنَا'},{t:'ٱلْقَيُّومُ ۚ'},{t:'شَىْءٍۢ'}],'أَنَّا صَبَبْنَا ٱلْقَيُّومُ ۚ شَىْءٍ');
     console.assert(fw[0].t==='أَنَّا'&&fw[1].t==='صَبَبْنَا'&&fw[2].t==='ٱلْقَيُّومُ ۚ'&&fw[3].t==='شَىْءٍۢ','fixWords',fw); // fixes the slip, keeps pause & tajweed marks elsewhere
     const tw=tajwid([{t:'م\u0650ن'},{t:'ر\u064E\u0651ب\u0650\u0651ه\u0650م\u0652'}],'م\u0650<tajweed class=idgham_wo_ghunnah>ن ر</tajweed>\u064E\u0651ب\u0650\u0651ه\u0650م\u0652 <span class=end>٥</span>');
-    console.assert(tw[0].h==='م\u0650<span class="t-masuk">ن</span>'&&tw[1].h==='<span class="t-masuk">ر</span>\u064E\u0651ب\u0650\u0651ه\u0650م\u0652<span class="ov g" aria-hidden="true">ر\u0651ب\u0651ه\u0650م\u0652</span><span class="ov" aria-hidden="true"><span class="t-masuk">ر</span>به\u0650م\u0652</span>','tajwid projection + gold sabdu layers',tw.map(w=>w.h));
+    console.assert(tw[0].h==='م\u0650<span class="t-masuk">ن</span>'&&tw[1].h==='<span class="t-masuk">ر</span>\u064E\u0651ب\u0650\u0651ه\u0650م\u0652<span class="ov k" aria-hidden="true"><span>ر\u0651ب\u0650\u0651ه\u0650م\u0652</span><span class="e">ر\u0650ب\u0650ه\u0650م\u0652</span></span><span class="ov g" aria-hidden="true"><span>ر\u0651ب\u0650\u0651ه\u0650م\u0652</span><span class="e">ر\u0650ب\u0650ه\u0650م\u0652</span></span>','tajwid projection + gold sabdu layers',tw.map(w=>w.h));
     console.assert(tajwid([{t:'ص\u0650ر\u064E\u0670ط\u064E'}],'ص\u0650ر<tajweed class=madda_normal>\u064E\u0672</tajweed>ط\u064E')[0].h==='ص\u0650<span class="t-m2">ر\u064E\u0670</span>ط\u064E','tag on marks only colours their letter');
     console.assert(tajwid([{t:'ٱلْحَمْدُ'}],'').map(w=>w.h)[0]==='ٱلْحَمْدُ','no markup: plain text');
     console.assert(wordUrl('2:255',8)==='https://audio.qurancdn.com/wbw/002_255_008.mp3','word audio by position');
