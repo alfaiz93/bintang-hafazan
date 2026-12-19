@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hafazan">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Bintang Hafazan</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141a33;--card:#1f2748;--ink:#f3eedd;--mute:#a9b0cc;--gold:#f5c451;--ok:#5fd38d;--bad:#ff8a7a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Nunito,system-ui,sans-serif;background:radial-gradient(ellipse at top,#26305c,var(--bg) 60%) fixed;color:var(--ink);min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;position:sticky;top:0;background:#141a33e6;backdrop-filter:blur(6px);z-index:2}
+header h1{font-size:20px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,label,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.stars{color:var(--gold);font-weight:900}
+main{max-width:860px;margin:0 auto;padding:16px}
+button,select,input{font:inherit;border:0;border-radius:14px;padding:12px 16px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+select,input{padding:8px 10px;background:#2b3460}
+button:hover{filter:brightness(1.15)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
+.card button:not(.primary):not(.ok){background:#2b3460}
+.primary{background:var(--gold);color:#2a2100;font-weight:900}
+.sec{font-size:17px;margin:22px 0 10px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.surah{text-align:left;display:flex;flex-direction:column;gap:4px;min-height:110px}
+.surah .ar{font-family:'Amiri Quran',serif;font-size:24px;align-self:flex-end}
+.qari{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-weight:700}
+.qari select{flex:1;min-width:0;max-width:420px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.tabs button{white-space:nowrap}
+.tabs button.on{background:var(--gold);color:#2a2100;font-weight:900}
+.card{background:var(--card);border-radius:22px;padding:22px;text-align:center}
+.kid{text-align:left;margin-bottom:12px;border:3px solid transparent}
+.kid.on{border-color:var(--gold)}
+.days label{display:inline-flex;align-items:center;gap:4px;margin:4px 8px 4px 0}
+.ayah{font-family:'Amiri Quran',serif;font-size:clamp(28px,6vw,44px);direction:rtl;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px 4px}
+.w{display:inline-flex;flex-direction:column;align-items:center;padding:0 4px 4px;border-radius:10px;line-height:1.9;transition:background .15s}
+.w.hl{background:var(--gold);color:#2a2100}
+.tr{font-family:Nunito,sans-serif;font-size:13px;font-weight:700;line-height:1.1;color:var(--mute);direction:ltr}
+.w.hl .tr,.opt.ok .tr{color:inherit}
+.norumi .tr{display:none}
+.chip{padding:8px 12px;font-size:14px;white-space:nowrap}
+#wait{display:none;color:var(--gold);font-weight:700;font-size:14px}.waiting #wait{display:inline}
+.mute{color:var(--mute)}
+.row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:16px}
+.kid .row{justify-content:flex-start}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts.cols{grid-template-columns:repeat(3,1fr)}
+.opt{font-family:'Amiri Quran',serif;font-size:28px;direction:rtl;padding:10px 6px;background:#2b3460;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:2px}
+.opt .w{padding:0 2px}
+.opt.ok{background:var(--ok);color:#06210f}
+.bad{background:var(--bad)!important;animation:shake .3s}
+.wordbtn{font-family:'Amiri Quran',serif;font-size:30px;display:inline-flex;flex-direction:column;align-items:center;margin:4px;background:#2b3460}
+.wordbtn small{font-family:Nunito,sans-serif;font-size:13px;color:var(--mute)}
+.msg{min-height:28px;margin-top:12px;font-weight:700;font-size:18px}
+.blank{display:inline-block;min-width:70px;border-bottom:3px dashed var(--gold)}
+.banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--gold);color:#2a2100;font-weight:900;z-index:9;box-shadow:0 8px 30px #0008}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pop{position:fixed;font-size:40px;pointer-events:none;animation:rise 1s forwards;z-index:9}
+@keyframes rise{to{transform:translateY(-160px) scale(.4);opacity:0}}
+.tabs .ic{font-style:normal}
+@media (max-width:600px){
+  header{padding:10px 12px;gap:8px}header h1{font-size:17px}#who{padding:8px 10px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  main{padding:12px}.card{padding:16px 12px;border-radius:18px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
+  .tabs button{white-space:normal;padding:8px 2px;font-size:11.5px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tabs .ic{font-size:22px}
+  .lbl{display:none}
+  .ayah{font-size:clamp(24px,7vw,34px)}
+  .opts:not(.cols) .opt{font-size:22px;padding:10px}
+  .opt{font-size:24px;padding:10px 4px}
+  .wordbtn{font-size:26px;padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<header><button id="back" hidden aria-label="Kembali">◀</button><h1 id="title">Bintang Hafazan</h1><span id="wait" aria-live="polite">⏳</span><button id="who"></button><span class="stars" id="stars"></span></header>
+<main></main>
+<script>
+const API='https://api.quran.com/api/v4', VAUD='https://verses.quran.com/', WAUD='https://audio.qurancdn.com/';
+const JUZ_AMMA=[1,...Array.from({length:37},(_,i)=>78+i)]; // Al-Fatihah + Juz Amma
+const PILIHAN=[ // ch + optional ayah range; key stays stable because stars are saved under it
+  {key:'kursi',name:'Ayat Kursi',ar:'آيَةُ ٱلْكُرْسِيِّ',ch:2,from:255,to:255},
+  {key:'baqarah-285',name:'Akhir Al-Baqarah',ar:'ءَامَنَ ٱلرَّسُولُ',ch:2,from:285,to:286},
+  {key:'kahf-1-10',name:'Al-Kahf 1–10',ch:18,from:1,to:10},
+  {ch:67},{ch:36},{ch:55},{ch:56},{ch:32},
+];
+const RECITERS=[ // quran.com recitation ids; all have per-word timings for highlighting
+  [7,'Mishary Alafasy'],[12,'Al-Husary (Muallim · perlahan, untuk belajar)'],[6,'Al-Husary'],
+  [2,'Abdul Basit (Murattal)'],[1,'Abdul Basit (Mujawwad)'],[9,'Al-Minshawi (Murattal)'],[8,'Al-Minshawi (Mujawwad)'],
+  [3,'As-Sudais'],[10,'Asy-Syuraim'],[4,'Abu Bakr asy-Syatri'],[5,'Hani ar-Rifai'],[11,'Mohamed at-Tablawi'],
+];
+const DAYS=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'], ICSDAY=['SU','MO','TU','WE','TH','FR','SA'];
+const PRAISE=['Betul! Hebat! 🌟','MasyaAllah! ✨','Bagus sekali! 🎉','Pandai! ⭐'], TRY='Tak apa, cuba lagi dengan tenang 🙂';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const abs=(base,u)=>/^(https?:)?\/\//.test(u)?u.replace(/^\/\//,'https://'):base+u;
+// the API points 3 qari (Husary, Husary Muallim, Tablawi) at mirrors.quranicaudio.com, which took 2-30s per ayah in testing; everyayah.com serves the same files in ~1s
+const ayahUrl=u=>abs(VAUD,u).replace('://mirrors.quranicaudio.com/everyayah/','://everyayah.com/data/');
+// quran.com's word-by-word text has a slip (80:25 أَنَّا written without its hamza). Where a word differs from the ayah's
+// own full text beyond tajweed/pause marks, show the full text's spelling. Checked: the only case in all 901 ayahs used here.
+const bare=s=>s.normalize('NFD').replace(/[ۭۢۖ-ۜ۞۩]/g,'').trim();
+function fixWords(words,ayahText){
+  const toks=ayahText.split(/\s+/).map(bare).filter(Boolean);
+  if(toks.length===words.length)words.forEach((w,i)=>{if(bare(w.t)!==toks[i])w.t=toks[i].normalize('NFC')});
+  return words;
+}
+const wordHTML=w=>`<span class="w">${esc(w.t)}<small class="tr">${esc(w.tr)}</small></span>`;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const text=v=>v.words.map(w=>w.t).join(' ');
+const msg=s=>{const m=$('#msg');if(m)m.textContent=s};
+
+// --- profiles: {kids:[{id,name,stars:{key:n},days:[0-6],time:'HH:MM',last}], active}; old single-child stars migrate into "Anak 1" ---
+const store=JSON.parse(localStorage.getItem('bh-data')||'null')||{kids:[{id:1,name:'Anak 1',stars:JSON.parse(localStorage.getItem('bh-stars')||'{}'),days:[],time:'17:00'}],active:1};
+store.reciter??=7;store.rumi??=true;
+const save=()=>localStorage.setItem('bh-data',JSON.stringify(store));
+const kid=()=>store.kids.find(k=>k.id===store.active)||store.kids[0];
+let chapters={}, ITEMS={}, cur=null;
+
+// --- audio: one player; stop() cancels any running sequence via playToken ---
+const player=new Audio(); let done=null, playToken=0, slow, spin;
+const waiting=on=>{clearTimeout(spin);if(on)spin=setTimeout(()=>document.body.classList.add('waiting'),300);else document.body.classList.remove('waiting')};
+function stopAudio(){clearTimeout(slow);waiting(false);player.pause();player.ontimeupdate=null;if(done){const d=done;done=null;d()}}
+function play(url){stopAudio();return new Promise(res=>{
+  done=res;
+  const t=slow=setTimeout(()=>{if(done!==res)return;player.pause();msg('Suara lambat dimuat. Tekan sekali lagi atau tukar qari.');fin()},15000); // never hang a sequence on a stalled file
+  const fin=()=>{clearTimeout(t);if(done===res){done=null;waiting(false)}res()}; // a late reject from an older play() must not touch the current one
+  player.onended=player.onerror=fin;
+  player.onplaying=()=>{clearTimeout(t);waiting(false)};
+  waiting(true);player.src=url;player.play().catch(fin);
+})}
+// best-effort: fetch ahead so the browser cache has the next ayah ready (all audio hosts send long max-age + CORS *)
+const warmed=new Set(),warm=(...us)=>us.forEach(u=>{if(u&&!warmed.has(u)){warmed.add(u);fetch(u).catch(()=>warmed.delete(u))}});
+function stop(){playToken++;stopAudio()}
+async function playWords(ws){stop();const t=playToken;for(const w of ws){await play(w.audio);if(t!==playToken)return}}
+async function playAyah(v){
+  const ws=document.querySelectorAll('.ayah .w'), p=play(v.audio);
+  player.ontimeupdate=()=>{const ms=player.currentTime*1000;ws.forEach(w=>w.classList.remove('hl'));
+    const s=v.segs.find(s=>ms>=s.at(-2)&&ms<=s.at(-1)); // [fromWord, toWord, startMs, endMs]; one segment can span several words
+    if(s)for(let j=s[0];j<(s.length>3?s[1]:s[0]+1);j++)ws[j]?.classList.add('hl')};
+  await p; ws.forEach(w=>w.classList.remove('hl'));
+}
+// long ayahs (e.g. Ayat Kursi) are practised 8 words at a time, played word by word
+function win(v){
+  if(v.words.length<=10)return {words:v.words,play:()=>play(v.audio),cut:false};
+  const s=Math.random()*(v.words.length-7)|0,words=v.words.slice(s,s+8);
+  return {words,play:()=>playWords(words),cut:true};
+}
+
+// --- stars (per child) ---
+const total=()=>Object.values(kid().stars).reduce((a,b)=>a+b,0);
+const renderHeader=()=>{$('#stars').textContent='⭐ '+total();$('#who').textContent='🧒 '+kid().name+' ▾'};
+function addStar(el){
+  const k=kid();k.stars[cur.key]=(k.stars[cur.key]||0)+1;save();renderHeader();
+  const r=(el||$('.card')).getBoundingClientRect(),p=document.createElement('div');
+  p.className='pop';p.textContent='⭐';p.style.left=r.left+r.width/2-20+'px';p.style.top=r.top+'px';
+  document.body.append(p);setTimeout(()=>p.remove(),1000);
+}
+
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+function fail(e){$('main').innerHTML=`<div class="card"><p>Tak dapat muat data (${esc(e.message)}). Semak sambungan internet.</p><button class="primary" onclick="home()">Cuba lagi</button></div>`}
+
+// --- screens ---
+function item(o){const c=chapters[o.ch];
+  return {key:o.key||String(o.ch),name:o.name||c.name_simple,ar:o.ar||c.name_arabic,ch:o.ch,from:o.from||1,to:o.to||c.verses_count,
+    sub:o.from?`${c.name_simple} ${o.from}${o.to>o.from?'–'+o.to:''}`:`${c.translated_name.name} · ${c.verses_count} ayat`}}
+async function home(){
+  stop();cur=null;$('#back').hidden=true;$('#title').textContent='Bintang Hafazan';renderHeader();
+  const m=$('main');m.innerHTML='<p class="mute">Memuatkan…</p>';
+  try{if(!chapters[1])(await getJSON(API+'/chapters?language=ms')).chapters.forEach(c=>chapters[c.id]=c)}catch(e){return fail(e)}
+  const pil=PILIHAN.map(item),juz=JUZ_AMMA.map(ch=>item({ch}));[...pil,...juz].forEach(it=>ITEMS[it.key]=it);
+  const card=it=>`<button class="surah" data-key="${esc(it.key)}"><b>${esc(it.name)}</b><span class="mute">${esc(it.sub)}</span><span class="ar">${esc(it.ar)}</span><span class="stars">⭐ ${kid().stars[it.key]||0}</span></button>`;
+  m.innerHTML=`<p class="mute">Assalamualaikum ${esc(kid().name)}! Pilih surah untuk mula. 5 minit sehari pun cukup.</p>
+    <h2 class="sec">Surah & ayat pilihan</h2><div class="grid">${pil.map(card).join('')}</div>
+    <h2 class="sec">Al-Fatihah & Juz Amma</h2><div class="grid">${juz.map(card).join('')}</div>`;
+  m.querySelectorAll('.surah').forEach(b=>b.onclick=()=>openItem(ITEMS[b.dataset.key]));
+}
+
+async function loadVerses(it){ // API pages are max 50 ayahs
+  const out=[];
+  for(let p=Math.floor((it.from-1)/50)+1;p<=Math.floor((it.to-1)/50)+1;p++)
+    out.push(...(await getJSON(`${API}/verses/by_chapter/${it.ch}?words=true&word_fields=text_uthmani&fields=text_uthmani&audio=${store.reciter}&translations=39&per_page=50&page=${p}`)).verses);
+  return out.filter(v=>v.verse_number>=it.from&&v.verse_number<=it.to);
+}
+async function openItem(it,startMode=0){
+  stop();$('main').innerHTML='<p class="mute">Memuatkan…</p>';
+  let vs;try{vs=await loadVerses(it)}catch(e){return fail(e)}
+  cur={key:it.key,verses:vs.map(v=>({n:v.verse_number,audio:v.audio?ayahUrl(v.audio.url):'',segs:(v.audio?.segments||[]).map(s=>s.map(Number)),
+    trans:(v.translations?.[0]?.text||'').replace(/<[^>]+>/g,''),
+    words:fixWords(v.words.filter(w=>w.char_type_name==='word').map(w=>({t:w.text_uthmani,tr:w.transliteration?.text||'',audio:abs(WAUD,w.audio_url)})),v.text_uthmani||'')}))};
+  cur.modes=MODES.filter(m=>cur.verses.length>=(m[2]||1));
+  $('#back').hidden=false;$('#title').textContent=it.name;
+  $('main').innerHTML=`<div class="qari"><span>🎙️</span><select id="qari" aria-label="Qari">${RECITERS.map(([id,n])=>`<option value="${id}" ${id===store.reciter?'selected':''}>${n}</option>`).join('')}</select><button class="chip" id="rumi"></button></div>
+    <div class="tabs">${cur.modes.map((x,i)=>{const [ic,...t]=x[0].split(' ');return `<button data-i="${i}"><i class="ic">${ic}</i> ${t.join(' ')}</button>`}).join('')}</div><div id="stage"></div>`;
+  $('#qari').onchange=e=>{store.reciter=+e.target.value;save();openItem(it,cur.mode)}; // audio urls differ per qari, so reload
+  const rumi=()=>{document.body.classList.toggle('norumi',!store.rumi);$('#rumi').textContent=(store.rumi?'✓':'✗')+' Rumi';$('#rumi').setAttribute('aria-pressed',store.rumi)};
+  $('#rumi').onclick=()=>{store.rumi=!store.rumi;save();rumi()};rumi();
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>mode(+b.dataset.i));mode(startMode);
+}
+function mode(i){stop();cur.mode=i;document.querySelectorAll('.tabs button').forEach((b,j)=>b.classList.toggle('on',i===j));cur.modes[i][1]($('#stage'))}
+
+// --- profiles & reminders screen ---
+function profiles(){
+  stop();cur=null;$('#back').hidden=false;$('#title').textContent='Anak & peringatan';renderHeader();
+  $('main').innerHTML=store.kids.map(k=>`<div class="card kid ${k.id===store.active?'on':''}" data-id="${k.id}">
+      <div class="row" style="margin-top:0"><input class="name" value="${esc(k.name)}" aria-label="Nama anak" maxlength="30">
+        <span class="stars">⭐ ${Object.values(k.stars).reduce((a,b)=>a+b,0)}</span>
+        ${k.id===store.active?'<b>✓ Sedang guna</b>':'<button class="use primary">Guna profil ini</button>'}</div>
+      <div class="days" style="margin-top:12px"><span class="mute">Peringatan mengaji:</span><br>
+        ${DAYS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${k.days.includes(i)?'checked':''}>${d}</label>`).join('')}
+        <label>Pukul <input type="time" class="time" value="${k.time}"></label></div>
+      <div class="row"><button class="ics">📅 Simpan ke kalendar telefon</button><button class="del">🗑️ Padam</button></div></div>`).join('')+
+    `<div class="card kid"><div class="row" style="margin-top:0"><input id="newname" placeholder="Nama anak" maxlength="30"><button class="primary" id="add">+ Tambah anak</button></div>
+     <p class="mute">Peringatan dalam app hanya keluar bila app ini terbuka. Untuk peringatan walaupun app tertutup, tekan “Simpan ke kalendar telefon” dan buka fail itu.</p></div>`;
+  document.querySelectorAll('.kid[data-id]').forEach(el=>{
+    const k=store.kids.find(x=>x.id===+el.dataset.id);
+    el.querySelector('.name').onchange=e=>{k.name=e.target.value.trim()||k.name;save();renderHeader()};
+    el.querySelector('.use')?.addEventListener('click',()=>{store.active=k.id;save();profiles()});
+    el.querySelectorAll('.days input[type=checkbox]').forEach(c=>c.onchange=()=>{
+      k.days=[...el.querySelectorAll('.days input:checked')].map(x=>+x.value);save();
+      if(k.days.length&&window.Notification&&Notification.permission==='default')Notification.requestPermission()});
+    el.querySelector('.time').onchange=e=>{k.time=e.target.value||'17:00';save()};
+    el.querySelector('.ics').onclick=()=>{
+      if(!k.days.length)return alert('Pilih sekurang-kurangnya satu hari dulu.');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(k)],{type:'text/calendar'}));
+      a.download=`hafazan-${k.name.replace(/[^\w-]+/g,'_')}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+    el.querySelector('.del').onclick=()=>{
+      if(store.kids.length===1)return alert('Mesti ada sekurang-kurangnya satu profil.');
+      if(!confirm(`Padam profil ${k.name}? Semua bintangnya akan hilang.`))return;
+      store.kids=store.kids.filter(x=>x!==k);if(store.active===k.id)store.active=store.kids[0].id;save();profiles()};
+  });
+  $('#add').onclick=()=>{const n=$('#newname').value.trim();if(!n)return $('#newname').focus();
+    const id=Math.max(...store.kids.map(k=>k.id))+1;store.kids.push({id,name:n,stars:{},days:[],time:'17:00'});store.active=id;save();profiles()};
+}
+
+// weekly calendar event (floating local time) starting on the next chosen weekday
+function ics(k,now=new Date()){
+  const d=new Date(now);while(!k.days.includes(d.getDay()))d.setDate(d.getDate()+1);
+  const p=n=>String(n).padStart(2,'0'),[hh,mm]=k.time.split(':');
+  const icsText=s=>s.replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bintang Hafazan//MS','BEGIN:VEVENT',
+    `UID:bh-${k.id}-${Date.now()}@bintang-hafazan`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z`,
+    `DTSTART:${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${hh}${mm}00`,'DURATION:PT10M',
+    `RRULE:FREQ=WEEKLY;BYDAY=${k.days.map(i=>ICSDAY[i]).join(',')}`,`SUMMARY:${icsText('Hafazan — '+k.name)}`,
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',`DESCRIPTION:${icsText('Masa hafazan untuk '+k.name+'!')}`,'END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
+function checkReminders(){
+  const now=new Date(),hm=now.toTimeString().slice(0,5),today=now.toDateString();
+  store.kids.forEach(k=>{
+    if(!k.days.includes(now.getDay())||k.time!==hm||k.last===today)return;
+    k.last=today;save();const t=`Masa hafazan untuk ${k.name}! 🌙`;
+    if(window.Notification&&Notification.permission==='granted')new Notification('Bintang Hafazan',{body:t});
+    const b=document.createElement('button');b.className='banner';b.textContent=t+'  ✕';b.onclick=()=>b.remove();document.body.append(b);
+  });
+}
+
+const ayahHTML=v=>`<div class="ayah">${v.words.map(wordHTML).join('')}<span class="mute">﴿${v.n}﴾</span></div>`;
+
+// 1 & 2: listen (repeat 1/3/5x) and listen-then-repeat (word highlight + child's turn)
+const listenMode=follow=>st=>{
+  let i=0,rep=1;
+  const draw=()=>{const v=cur.verses[i];warm(...cur.verses.slice(i,i+3).map(x=>x.audio));
+    st.innerHTML=`<div class="card">${follow?'<p class="mute">Dengar, ikut perkataan yang menyala, kemudian sebut sama-sama.</p>':''}${ayahHTML(v)}<div class="mute">${esc(v.trans)}</div>
+    <div class="row">${follow?'':`<label>Ulang <select id="rep">${[1,3,5].map(n=>`<option ${n===rep?'selected':''}>${n}</option>`).join('')}</select> kali</label>`}</div>
+    <div class="row"><button id="prev" aria-label="Ayat sebelum">◀<span class="lbl"> Sebelum</span></button><button class="primary" id="go">▶ Main</button><button id="next" aria-label="Ayat seterusnya"><span class="lbl">Seterus </span>▶</button></div>
+    <div class="mute">Ayat ${i+1} / ${cur.verses.length}</div><div class="msg" id="msg"></div></div>`;
+    st.querySelector('#rep')?.addEventListener('change',e=>rep=+e.target.value);
+    st.querySelector('#prev').onclick=()=>{stop();i=Math.max(0,i-1);draw()};
+    st.querySelector('#next').onclick=()=>{stop();i=Math.min(cur.verses.length-1,i+1);draw()};
+    st.querySelector('#go').onclick=run;
+  };
+  async function run(){
+    stop();const t=playToken;
+    for(;i<cur.verses.length;i++){
+      draw();
+      for(let k=0;k<(follow?1:rep);k++){await playAyah(cur.verses[i]);if(t!==playToken)return;await wait(400)}
+      if(follow){msg('Giliran kamu! 🎤');await wait(Math.max(2500,(player.duration||3)*1000+500));if(t!==playToken)return}
+    }
+    i=cur.verses.length-1;draw();msg('Alhamdulillah, habis!');addStar();
+  }
+  draw();
+};
+
+// generic multiple-choice round runner (modes 3, 4, 5)
+function quiz(st,title,rounds,make,cols){
+  let r=0;
+  const next=()=>{
+    stop();
+    if(r>=rounds){st.innerHTML=`<div class="card"><h2>Tahniah! 🌟</h2><p>Kamu siap ${rounds} soalan.</p><button class="primary" id="again">Main lagi</button></div>`;
+      st.querySelector('#again').onclick=()=>quiz(st,title,rounds,make,cols);return}
+    const q=make();r++;
+    st.innerHTML=`<div class="card"><p class="mute">${title} · ${r}/${rounds}</p>${q.prompt}<div class="opts ${cols?'cols':''}">${q.opts.map((o,j)=>`<button class="opt" data-j="${j}">${o.h}</button>`).join('')}</div><div class="msg" id="msg"></div></div>`;
+    st.querySelector('#replay')?.addEventListener('click',q.play);
+    warm(...(q.warm||[]));
+    let locked=false;
+    st.querySelectorAll('.opt').forEach(b=>b.onclick=async()=>{
+      if(locked)return;
+      if(q.opts[+b.dataset.j].k!==q.answer){b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');return msg(TRY)}
+      locked=true;const t=playToken;b.classList.add('ok');msg(pick(PRAISE));addStar(b);
+      if(q.after)await q.after();await wait(900);if(t===playToken)next();
+    });
+    q.play?.();
+  };
+  next();
+}
+const uniqWords=()=>[...new Map(cur.verses.flatMap(v=>v.words).map(w=>[w.t,w])).values()];
+const wordOpt=w=>({k:w.t,h:wordHTML(w)}); // quiz option: k = what is compared, h = what is shown (Arabic + rumi)
+
+function findQ(){ // hear a word, find it
+  const all=uniqWords(),a=pick(all);
+  return {prompt:'<p>Dengar perkataan, kemudian cari. <button id="replay">🔊 Dengar lagi</button></p>',
+    opts:shuffle([a,...shuffle(all.filter(w=>w.t!==a.t)).slice(0,5)]).map(wordOpt),answer:a.t,play:()=>play(a.audio)};
+}
+function completeQ(){ // one word missing
+  const pool=cur.verses.filter(v=>v.words.length>1),v=pick(pool.length?pool:cur.verses),w=win(v),k=Math.random()*w.words.length|0,a=w.words[k];
+  return {prompt:`<div class="ayah">${w.cut?'<span>…</span>':''}${w.words.map((x,j)=>j===k?'<span class="blank">&nbsp;</span>':wordHTML(x)).join('')}${w.cut?'<span>…</span>':''}</div>`,
+    opts:shuffle([a,...shuffle(uniqWords().filter(x=>x.t!==a.t)).slice(0,2)]).map(wordOpt),answer:a.t,after:w.play,warm:w.cut?[]:[v.audio]};
+}
+function nextQ(){ // which ayah comes next
+  const i=Math.random()*(cur.verses.length-1)|0,v=cur.verses[i],a=cur.verses[i+1];
+  const others=[...new Map(cur.verses.filter(x=>x!==v&&text(x)!==text(a)).map(x=>[text(x),x])).values()]; // dedupe: some ayahs repeat (e.g. Al-Kafirun 3 & 5)
+  return {prompt:`<p>Dengar ayat ini. Apa ayat seterusnya? <button id="replay">🔊 Dengar lagi</button></p>${ayahHTML(v)}`,
+    opts:shuffle([a,...shuffle(others).slice(0,2)]).map(x=>({k:text(x),h:x.words.map(wordHTML).join('')})),answer:text(a),
+    play:()=>play(v.audio),after:()=>play(a.audio),warm:[a.audio]};
+}
+
+// 6: tap any word to hear it, with transliteration
+function touchMode(st){
+  let i=0;
+  const draw=()=>{stop();const v=cur.verses[i];warm(v.audio,...v.words.map(w=>w.audio));
+    st.innerHTML=`<div class="card"><p class="mute">Sentuh perkataan untuk dengar sebutannya.</p>
+    <div style="direction:rtl">${v.words.map((w,j)=>`<button class="wordbtn" data-j="${j}">${esc(w.t)}<small>${esc(w.tr)}</small></button>`).join('')}</div>
+    <div class="mute" style="margin-top:10px">${esc(v.trans)}</div>
+    <div class="row"><button id="prev" aria-label="Ayat sebelum">◀<span class="lbl"> Sebelum</span></button><button class="primary" id="all">🔊 Satu ayat</button><button id="next" aria-label="Ayat seterusnya"><span class="lbl">Seterus </span>▶</button></div>
+    <div class="mute">Ayat ${i+1} / ${cur.verses.length}</div></div>`;
+    st.querySelectorAll('.wordbtn').forEach(b=>b.onclick=()=>play(v.words[+b.dataset.j].audio));
+    st.querySelector('#all').onclick=()=>play(v.audio);
+    st.querySelector('#prev').onclick=()=>{i=Math.max(0,i-1);draw()};
+    st.querySelector('#next').onclick=()=>{i=Math.min(cur.verses.length-1,i+1);draw()};
+  };
+  draw();
+}
+
+// 7: tap words in the right order
+function orderMode(st){
+  stop();
+  const pool=cur.verses.filter(v=>v.words.length>=2&&v.words.length<=10),w=win(pick(pool.length?pool:cur.verses)),sh=shuffle(w.words);let k=0;
+  st.innerHTML=`<div class="card"><p class="mute">Dengar, kemudian ketik perkataan ikut urutan. <button id="replay">🔊 Dengar lagi</button></p>
+    <div class="ayah" id="built" style="min-height:100px"></div>
+    <div style="direction:rtl">${sh.map((x,j)=>`<button class="wordbtn" data-j="${j}">${esc(x.t)}<small class="tr">${esc(x.tr)}</small></button>`).join('')}</div>
+    <div class="msg" id="msg"></div><div class="row"><button id="newq">Ayat lain ↻</button></div></div>`;
+  st.querySelector('#replay').onclick=w.play;
+  st.querySelector('#newq').onclick=()=>orderMode(st);
+  st.querySelectorAll('.wordbtn').forEach(b=>b.onclick=()=>{
+    const x=sh[+b.dataset.j];
+    if(k>=w.words.length)return;
+    if(x.t!==w.words[k].t){b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');return msg(TRY)} // compare text: repeated words are interchangeable
+    st.querySelector('#built').insertAdjacentHTML('beforeend',wordHTML(x));b.remove();msg('');
+    if(++k===w.words.length){msg(pick(PRAISE));addStar();w.play()}
+  });
+  w.play();
+}
+
+const MODES=[ // [label, run, min ayahs needed]
+  ['🎧 Dengar Ayat',listenMode(false)],
+  ['🗣️ Dengar & Ikut',listenMode(true)],
+  ['🔎 Cari Perkataan',st=>quiz(st,'Cari Perkataan',5,findQ,true)],
+  ['🧩 Lengkapkan Ayat',st=>quiz(st,'Lengkapkan Ayat',5,completeQ,true)],
+  ['➡️ Sambung Ayat',st=>quiz(st,'Sambung Ayat',5,nextQ,false),3],
+  ['👆 Sentuh Perkataan',touchMode],
+  ['🧱 Susun Ayat',orderMode],
+];
+
+// self-check: open index.html#test and look at the console
+if(location.hash==='#test'){
+  const W=s=>({t:s,tr:'',audio:''}),V=(n,s)=>({n,audio:'',segs:[],trans:'',words:s.split(' ').map(W)});
+  cur={key:'t',verses:[V(1,'a b c'),V(2,'d e'),V(3,'f g'),V(4,'h i'),V(5,'f g'),V(6,'j b'),V(7,'k l m n o p q r s t u v w x')]}; // ayah 3 == 5, like Al-Kafirun; 7 is long
+  for(let n=0;n<200;n++){
+    for(const q of [findQ(),completeQ(),nextQ()]){
+      const ks=q.opts.map(o=>o.k);
+      console.assert(ks.includes(q.answer),'answer missing',q);
+      console.assert(new Set(ks).size===ks.length,'duplicate options',q);
+    }
+    console.assert(ayahUrl('//mirrors.quranicaudio.com/everyayah/Husary_64kbps/112001.mp3')==='https://everyayah.com/data/Husary_64kbps/112001.mp3','mirror rewrite');
+    const fw=fixWords([{t:'اَنَّا'},{t:'صَبَبْنَا'},{t:'ٱلْقَيُّومُ ۚ'},{t:'شَىْءٍۢ'}],'أَنَّا صَبَبْنَا ٱلْقَيُّومُ ۚ شَىْءٍ');
+    console.assert(fw[0].t==='أَنَّا'&&fw[1].t==='صَبَبْنَا'&&fw[2].t==='ٱلْقَيُّومُ ۚ'&&fw[3].t==='شَىْءٍۢ','fixWords',fw); // fixes the slip, keeps pause & tajweed marks elsewhere
+    console.assert(ayahUrl('Alafasy/mp3/112001.mp3')==='https://verses.quran.com/Alafasy/mp3/112001.mp3','relative url');
+    const w=win(cur.verses[6]);console.assert(w.words.length===8&&w.cut,'window',w);
+  }
+  const cal=ics({id:9,name:'A; B',days:[1,3],time:'17:30'},new Date(2026,11,20)); // a Sunday
+  console.assert(cal.includes('DTSTART:20261221T173000')&&cal.includes('BYDAY=MO,WE')&&cal.includes('A\\; B'),'ics',cal);
+  cur=null;console.log('self-check done');
+}
+
+$('#back').onclick=home;$('#who').onclick=profiles;
+setInterval(checkReminders,20000);checkReminders();home();
+</script>
+</body>
+</html>
